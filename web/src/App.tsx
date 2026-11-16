@@ -32,27 +32,27 @@ const NOTE_COLORS = [
 
 const themesList = [
   { 
-    id: 'emerald', name: 'Verde Esmeralda (IFPR)', primary: '#10b981', isDark: false, 
+    id: 'emerald', name: 'Verde e Branco (IFPR)', primary: '#10b981', isDark: false, 
     bg: '#f4f7fb', surface: '#ffffff', sidebarBg: '#ffffff', text: '#0f172a', 
     textSecondary: '#64748b', border: '#e2e8f0', hover: '#f1f5f9', radius: '16px', shadow: '0 4px 20px rgba(0,0,0,0.03)' 
   },
   { 
-    id: 'ocean', name: 'Azul Executivo', primary: '#2563eb', isDark: false, 
+    id: 'ocean', name: 'Azul e Branco', primary: '#2563eb', isDark: false, 
     bg: '#f0f4f8', surface: '#ffffff', sidebarBg: '#ffffff', text: '#1e293b', 
     textSecondary: '#64748b', border: '#cbd5e1', hover: '#e2e8f0', radius: '12px', shadow: '0 4px 15px rgba(37,99,235,0.06)' 
   },
   { 
-    id: 'cyberpunk', name: 'Cyberpunk Neon', primary: '#f59e0b', isDark: true, 
+    id: 'cyberpunk', name: 'Amarelo e Preto', primary: '#f59e0b', isDark: true, 
     bg: '#090d16', surface: '#111827', sidebarBg: '#0f172a', text: '#f3f4f6', 
     textSecondary: '#9ca3af', border: '#374151', hover: '#1f2937', radius: '8px', shadow: '0 0 20px rgba(245,158,11,0.15)' 
   },
   { 
-    id: 'purple', name: 'Roxo Místico', primary: '#8b5cf6', isDark: true, 
+    id: 'purple', name: 'Roxo e Preto', primary: '#8b5cf6', isDark: true, 
     bg: '#0b0f19', surface: '#131c31', sidebarBg: '#0f172a', text: '#f8fafc', 
     textSecondary: '#94a3b8', border: '#2d3748', hover: '#1a2234', radius: '20px', shadow: '0 8px 30px rgba(139,92,246,0.12)' 
   },
   { 
-    id: 'minimal', name: 'Minimalista Neutro', primary: '#4b5563', isDark: false, 
+    id: 'minimal', name: 'Cinza e Branco', primary: '#4b5563', isDark: false, 
     bg: '#fafafa', surface: '#ffffff', sidebarBg: '#f4f4f5', text: '#18181b', 
     textSecondary: '#71717a', border: '#e4e4e7', hover: '#f4f4f5', radius: '14px', shadow: 'none' 
   }
