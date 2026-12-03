@@ -6,7 +6,10 @@ const jwt = require('jsonwebtoken');
 const { OAuth2Client } = require('google-auth-library');
 
 const app = express();
-const SECRET = 'if_keep_secret_key_2024';
+const SECRET = process.env.JWT_SECRET;
+if (!SECRET) {
+  throw new Error('Variável de ambiente JWT_SECRET não definida.');
+}
 
 const GOOGLE_CLIENT_ID = 'COLOQUE_AQUI_SEU_CLIENT_ID_EXATO.apps.googleusercontent.com'; 
 const googleClient = new OAuth2Client(GOOGLE_CLIENT_ID);
