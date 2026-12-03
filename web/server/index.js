@@ -190,27 +190,38 @@ app.put('/notes/:id', authenticateToken, (req, res) => {
     bodyData.pinned = bodyData.pinned ? 1 : 0;
   }
 
-  const validColumns = ['title', 'content', 'color', 'subject', 'archived', 'archived_at', 'pinned', 'date'];
-  const filteredData = {};
-  Object.keys(bodyData).forEach(key => {
-    if (validColumns.includes(key)) {
-      filteredData[key] = bodyData[key];
+  const columnMap = {
+    title: 'title = ?',
+    content: 'content = ?',
+    color: 'color = ?',
+    subject: 'subject = ?',
+    archived: 'archived = ?',
+    archived_at: 'archived_at = ?',
+    pinned: 'pinned = ?',
+    date: 'date = ?'
+  };
+
+  const setClauses = [];
+  const values = [];
+
+  Object.keys(columnMap).forEach((key) => {
+    if (Object.prototype.hasOwnProperty.call(bodyData, key)) {
+      setClauses.push(columnMap[key]);
+      values.push(bodyData[key]);
     }
   });
 
-  if (Object.keys(filteredData).length === 0) return res.json({ message: "Nada a atualizar" });
+  if (setClauses.length === 0) return res.json({ message: "Nada a atualizar" });
 
-  const fields = Object.keys(filteredData).map(k => `${k} = ?`).join(', ');
-  const values = [...Object.values(filteredData), id, req.user.id];
-  
-  db.query(`UPDATE notes SET ${fields} WHERE id = ? AND user_id = ?`, values, (err) => {
+  values.push(id, req.user.id);
+
+  db.query(`UPDATE notes SET ${setClauses.join(', ')} WHERE id = ? AND user_id = ?`, values, (err) => {
     if (err) {
       console.error("Erro ao atualizar nota:", err);
       return res.status(500).json({ error: "Erro ao atualizar a nota." });
     }
     res.json({ message: "Atualizado com sucesso" });
   });
-});
 
 app.delete('/notes/:id', authenticateToken, (req, res) => {
   db.query("DELETE FROM notes WHERE id = ? AND user_id = ?", [req.params.id, req.user.id], (err) => {
