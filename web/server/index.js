@@ -11,7 +11,7 @@ if (!SECRET) {
   throw new Error('Variável de ambiente JWT_SECRET não definida.');
 }
 
-const GOOGLE_CLIENT_ID = 'COLOQUE_AQUI_SEU_CLIENT_ID_EXATO.apps.googleusercontent.com'; 
+const GOOGLE_CLIENT_ID = 'COLOQUE_AQUI_SEU_CLIENT_ID_EXATO.apps.googleusercontent.com';
 const googleClient = new OAuth2Client(GOOGLE_CLIENT_ID);
 
 app.use(cors());
@@ -52,43 +52,63 @@ app.post('/google-login', async (req, res) => {
     const ticket = await googleClient.verifyIdToken({ idToken: token, audience: GOOGLE_CLIENT_ID });
     const { email, name } = ticket.getPayload();
 
-    db.query("SELECT * FROM users WHERE email = ?", [email], async (err, results) => {
-      let user = results[0];
+    db.query("SELECT * FROM users WHERE email = ?", [email], (err, results) => {
+      if (err) {
+        console.error("Erro ao buscar usuário Google:", err);
+        return res.status(500).json({ error: "Erro interno ao autenticar com o Google" });
+      }
+
+      const user = results[0];
       if (!user) {
-        db.query("INSERT INTO users (username, email, password, secret_word) VALUES (?, ?, ?, ?)", [name, email, 'google-auth', 'google-auth'], (err, result) => {
-          const newToken = jwt.sign({ id: result.insertId }, SECRET, { expiresIn: '24h' });
-          res.json({ token: newToken, username: name });
-        });
+        const displayName = name || email.split('@')[0];
+        db.query(
+          "INSERT INTO users (username, email, password, secret_word) VALUES (?, ?, ?, ?)",
+          [displayName, email, 'google-auth', 'google-auth'],
+          (insertErr, result) => {
+            if (insertErr) {
+              console.error("Erro ao cadastrar usuário Google:", insertErr);
+              return res.status(500).json({ error: "Erro ao criar conta via Google" });
+            }
+            const newToken = jwt.sign({ id: result.insertId }, SECRET, { expiresIn: '24h' });
+            res.json({ token: newToken, username: displayName });
+          }
+        );
       } else {
         const newToken = jwt.sign({ id: user.id }, SECRET, { expiresIn: '24h' });
         res.json({ token: newToken, username: user.username });
       }
     });
-  } catch (err) { res.status(401).json({ error: "Falha na autenticação do Google" }); }
+  } catch (err) {
+    res.status(401).json({ error: "Falha na autenticação do Google" });
+  }
 });
 
 app.post('/register', async (req, res) => {
   const { username, email, password, secret_word } = req.body;
   const hash = await bcrypt.hash(password, 10);
-  
-  db.query("INSERT INTO users (username, email, password, secret_word) VALUES (?, ?, ?, ?)", [username, email, hash, secret_word], (err) => {
-    if (err) {
-      console.error("Erro no cadastro:", err);
-      return res.status(400).json({ error: "E-mail ou usuário já cadastrado" });
+
+  db.query(
+    "INSERT INTO users (username, email, password, secret_word) VALUES (?, ?, ?, ?)",
+    [username, email, hash, secret_word],
+    (err) => {
+      if (err) {
+        console.error("Erro no cadastro:", err);
+        return res.status(400).json({ error: "E-mail ou usuário já cadastrado" });
+      }
+      res.json({ message: "Conta criada com sucesso!" });
     }
-    res.json({ message: "Conta criada com sucesso!" });
-  });
+  );
 });
 
 app.post('/login', (req, res) => {
   const { email, password } = req.body;
   db.query("SELECT * FROM users WHERE email = ?", [email], async (err, results) => {
     if (err || results.length === 0) return res.status(401).json({ error: "Usuário não encontrado" });
-    
+
     const user = results[0];
     const match = await bcrypt.compare(password, user.password);
     if (!match) return res.status(401).json({ error: "Senha incorreta" });
-    
+
     const token = jwt.sign({ id: user.id }, SECRET, { expiresIn: '24h' });
     res.json({ token, username: user.username });
   });
@@ -96,15 +116,15 @@ app.post('/login', (req, res) => {
 
 app.post('/reset-password', async (req, res) => {
   const { email, secret_word, newPassword } = req.body;
-  
+
   db.query("SELECT * FROM users WHERE email = ? AND secret_word = ?", [email, secret_word], async (err, results) => {
     if (err || results.length === 0) {
       return res.status(401).json({ error: "E-mail ou Palavra-Secreta incorretos." });
     }
-    
+
     const hash = await bcrypt.hash(newPassword, 10);
-    db.query("UPDATE users SET password = ? WHERE id = ?", [hash, results[0].id], (err) => {
-      if (err) return res.status(500).json({ error: "Erro ao salvar nova senha." });
+    db.query("UPDATE users SET password = ? WHERE id = ?", [hash, results[0].id], (updateErr) => {
+      if (updateErr) return res.status(500).json({ error: "Erro ao salvar nova senha." });
       res.json({ message: "Senha atualizada! Faça login." });
     });
   });
@@ -132,7 +152,7 @@ app.post('/subjects', authenticateToken, (req, res) => {
 app.put('/subjects/:id', authenticateToken, (req, res) => {
   const { id } = req.params;
   const name = req.body.name ? req.body.name.trim().substring(0, 30) : '';
-  
+
   if (!name) {
     return res.status(400).json({ error: "O nome da matéria não pode estar vazio." });
   }
@@ -152,38 +172,41 @@ app.put('/subjects/:id', authenticateToken, (req, res) => {
 
 app.get('/notes', authenticateToken, (req, res) => {
   const deleteExpiredQuery = "DELETE FROM notes WHERE user_id = ? AND archived = 1 AND archived_at < NOW() - INTERVAL 10 DAY";
-  
+
   db.query(deleteExpiredQuery, [req.user.id], (err) => {
     if (err) console.error("Erro ao limpar notas expiradas:", err);
 
-    db.query('SELECT * FROM notes WHERE user_id = ? ORDER BY pinned DESC, id DESC', [req.user.id], (err, results) => {
-      res.json(err ? [] : results);
+    db.query('SELECT * FROM notes WHERE user_id = ? ORDER BY pinned DESC, id DESC', [req.user.id], (err2, results) => {
+      res.json(err2 ? [] : results);
     });
   });
 });
 
 app.post('/notes', authenticateToken, (req, res) => {
   const { title, content, color, subject, archived, pinned, date } = req.body;
-  db.query("INSERT INTO notes (title, content, color, subject, archived, pinned, date, user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", 
-  [title, content, color, subject, archived ? 1 : 0, pinned ? 1 : 0, date, req.user.id], (err) => {
-    if (err) {
-      console.error("Erro ao criar nota:", err);
-      return res.status(500).json({ error: "Erro ao salvar nota." });
+  db.query(
+    "INSERT INTO notes (title, content, color, subject, archived, pinned, date, user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+    [title, content, color, subject, archived ? 1 : 0, pinned ? 1 : 0, date, req.user.id],
+    (err) => {
+      if (err) {
+        console.error("Erro ao criar nota:", err);
+        return res.status(500).json({ error: "Erro ao salvar nota." });
+      }
+      res.json({ message: "Salvo" });
     }
-    res.json({ message: "Salvo" });
-  });
+  );
 });
 
 app.put('/notes/:id', authenticateToken, (req, res) => {
   const { id } = req.params;
-  let bodyData = { ...req.body };
+  const bodyData = { ...req.body };
 
   if (bodyData.archived === 1 || bodyData.archived === true) {
-     bodyData.archived = 1;
-     bodyData.archived_at = new Date().toISOString().slice(0, 19).replace('T', ' ');
+    bodyData.archived = 1;
+    bodyData.archived_at = new Date().toISOString().slice(0, 19).replace('T', ' ');
   } else if (bodyData.archived === 0 || bodyData.archived === false) {
-     bodyData.archived = 0;
-     bodyData.archived_at = null;
+    bodyData.archived = 0;
+    bodyData.archived_at = null;
   }
 
   if (bodyData.pinned !== undefined) {
@@ -222,9 +245,14 @@ app.put('/notes/:id', authenticateToken, (req, res) => {
     }
     res.json({ message: "Atualizado com sucesso" });
   });
+});
 
 app.delete('/notes/:id', authenticateToken, (req, res) => {
   db.query("DELETE FROM notes WHERE id = ? AND user_id = ?", [req.params.id, req.user.id], (err) => {
+    if (err) {
+      console.error("Erro ao excluir nota:", err);
+      return res.status(500).json({ error: "Erro ao excluir nota." });
+    }
     res.json({ message: "Excluído" });
   });
 });
@@ -232,9 +260,15 @@ app.delete('/notes/:id', authenticateToken, (req, res) => {
 app.delete('/subjects/:id', authenticateToken, (req, res) => {
   const { id } = req.params;
   db.query("SELECT name FROM subjects WHERE id = ? AND user_id = ?", [id, req.user.id], (err, rows) => {
-    if (!err && rows.length > 0) {
+    if (err) {
+      console.error("Erro ao buscar matéria:", err);
+      return res.status(500).json({ error: "Erro ao excluir matéria." });
+    }
+    if (rows.length > 0) {
       const subName = rows[0].name;
-      db.query("DELETE FROM notes WHERE subject = ? AND user_id = ?", [subName, req.user.id], () => {});
+      db.query("DELETE FROM notes WHERE subject = ? AND user_id = ?", [subName, req.user.id], (errNotes) => {
+        if (errNotes) console.error("Erro ao excluir notas da matéria:", errNotes);
+      });
     }
     db.query("DELETE FROM subjects WHERE id = ? AND user_id = ?", [id, req.user.id], (err2) => {
       if (err2) return res.status(500).json({ error: "Erro ao excluir matéria." });
