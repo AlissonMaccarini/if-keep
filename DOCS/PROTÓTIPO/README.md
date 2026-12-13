@@ -13,6 +13,6 @@ O comportamento das telas e a jornada do estudante foram testados e validados di
 3. **Gerenciamento de notas:** criação, edição, fixação, cores, arquivamento (com retenção de 10 dias antes da exclusão automática) e visualização de itens arquivados[cite: 10, 11, 22, 24].
 
 ## Referências no Repositório
-- **Aplicação web (produção):** https://ifkeep-frontend.onrender.com[cite: 11]
+- **Aplicação web (produção):** https://ifkeep-frontend.onrender.com.
 - **Documentação e telas no TCC:** `DOCS/TCC` (Seção 4.1 — *O desenvolvimento da interface (Frontend)*)[cite: 6, 8, 20]
 - **Estudos visuais e telas:** `DOCS/DESIGN-UI/`
